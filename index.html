@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sapsan Runner</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body { width: 100%; height: 100%; background: #000; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  button, input, select { font-family: inherit; }
+  
+  /* Lobby */
+  #lobby { position: fixed; inset: 0; background: #000; display: flex; flex-direction: column; justify-content: space-between; padding: 16px; z-index: 10; }
+  .top-section { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+  .top-bar { display: flex; flex-direction: row; align-items: center; gap: 12px; flex-wrap: nowrap; }
+  .lang-btn { background: #1a1a1a; border: 1px solid #333; color: #fff; padding: 10px 14px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 14px; }
+  .coins-box { background: #1a1a1a; border: 1px solid #eab308; color: #facc15; padding: 10px 14px; border-radius: 10px; font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .profile-btn { background: #1a1a1a; border: 1px solid #3b82f6; color: #fff; padding: 6px 12px; border-radius: 12px; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+  .avatar-stack { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .tag-badge { background: linear-gradient(135deg, #7c3aed, #c026d3); color: #fff; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px; letter-spacing: 0.3px; white-space: nowrap; }
+  .mini-ava { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: #333; border: 1.5px solid #60a5fa; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; overflow: hidden; }
+  .mini-ava img { width: 100%; height: 100%; object-fit: cover; }
+  .profile-label { font-weight: 700; font-size: 14px; text-align: left; }
+  .profile-sub { font-size: 11px; color: #9ca3af; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .shop-row { display: flex; align-items: center; }
+  .shop-btn { background: #1e293b; border: 1px solid #475569; color: #f8fafc; padding: 10px 18px; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+  .shop-btn:hover { background: #334155; }
+
+  .bottom-right { align-self: flex-end; display: flex; flex-direction: row; align-items: flex-end; gap: 12px; }
+  .left-controls-col { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+  .tags-btn { background: #7c3aed; border: 1px solid #a78bfa; color: #fff; padding: 12px 20px; border-radius: 12px; font-weight: 800; font-size: 15px; cursor: pointer; text-align: center; box-shadow: 0 4px 14px rgba(124, 58, 237, 0.4); }
+  .tags-btn:hover { background: #6d28d9; }
+  .settings-btn { background: #1f2937; border: 1px solid #4b5563; color: #fff; padding: 12px 20px; border-radius: 12px; font-weight: 700; font-size: 15px; cursor: pointer; text-align: center; }
+  .settings-btn:hover { background: #374151; }
+  .play-btn { background: linear-gradient(135deg, #22c55e, #16a34a); border: none; color: #fff; padding: 22px 36px; border-radius: 16px; font-weight: 900; font-size: 24px; cursor: pointer; letter-spacing: 0.5px; box-shadow: 0 6px 20px rgba(34, 197, 94, 0.45); }
+  .play-btn:hover { transform: scale(1.02); }
+
+  /* Modals */
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.82); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+  .modal-backdrop.open { display: flex; }
+  .modal-card { background: #111827; border: 1px solid #374151; border-radius: 16px; width: 100%; max-width: 420px; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; }
+  .modal-header { padding: 14px 18px; border-bottom: 1px solid #1f2937; display: flex; justify-content: space-between; align-items: center; }
+  .modal-title { font-size: 18px; font-weight: 800; }
+  .close-btn { background: #374151; border: none; color: #fff; width: 32px; height: 32px; border-radius: 8px; font-weight: 800; cursor: pointer; font-size: 16px; }
+  .modal-body { padding: 16px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+
+  .field-group { display: flex; flex-direction: column; gap: 6px; }
+  .field-label { font-size: 13px; color: #9ca3af; font-weight: 600; }
+  .text-input, .select-input { background: #1f2937; border: 1px solid #4b5563; color: #fff; padding: 10px 12px; border-radius: 10px; font-size: 14px; width: 100%; }
+  .action-btn { background: #2563eb; border: none; color: #fff; padding: 10px 14px; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; }
+  .action-btn.green { background: #16a34a; }
+  .action-btn.purple { background: #7c3aed; }
+  .action-btn.gray { background: #4b5563; }
+  .action-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .item-card { background: #1f2937; border: 1px solid #374151; border-radius: 12px; padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .item-info { display: flex; flex-direction: column; gap: 4px; }
+  .item-name { font-weight: 800; font-size: 15px; }
+  .item-desc { font-size: 12px; color: #9ca3af; }
+
+  /* Profile preview */
+  .profile-preview { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0; }
+  .big-ava { width: 76px; height: 76px; border-radius: 50%; background: #1f2937; border: 2px solid #3b82f6; display: flex; align-items: center; justify-content: center; font-size: 28px; overflow: hidden; }
+  .big-ava img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* Game HUD & Canvas */
+  #game-screen { position: fixed; inset: 0; display: none; background: #0f172a; z-index: 20; }
+  #gameCanvas { width: 100%; height: 100%; display: block; touch-action: none; }
+  .hud-top { position: fixed; top: 12px; left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 30; }
+  .hud-left { display: flex; flex-direction: column; gap: 6px; }
+  .hud-pill { background: rgba(15, 23, 42, 0.85); border: 1px solid #334155; padding: 8px 12px; border-radius: 10px; font-weight: 800; font-size: 14px; color: #facc15; }
+  .hud-dist { color: #38bdf8; }
+  .hud-right { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
+  .hud-btn { background: rgba(15, 23, 42, 0.9); border: 1px solid #475569; color: #fff; padding: 8px 12px; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; }
+  .hud-btn:hover { background: #1e293b; }
+
+  /* Boosters in game */
+  .hud-boosters { position: fixed; bottom: 20px; left: 16px; display: flex; flex-direction: column; gap: 10px; z-index: 30; }
+  .booster-btn { background: rgba(15, 23, 42, 0.92); border: 2px solid #38bdf8; color: #fff; padding: 10px 14px; border-radius: 12px; font-weight: 800; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+  .booster-btn.magnet { border-color: #f43f5e; }
+  .booster-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+</style>
+</head>
+<body>
+
+<!-- LOBBY -->
+<div id="lobby">
+  <div class="top-section">
+    <div class="top-bar">
+      <button class="lang-btn" id="langToggle">RU</button>
+      <div class="coins-box">🪙 <span id="lobbyCoins">0</span></div>
+      <button class="profile-btn" id="openProfileBtn">
+        <div class="avatar-stack">
+          <span class="tag-badge" id="lobbyTagBadge" style="display:none;"></span>
+          <div class="mini-ava" id="lobbyMiniAva">👤</div>
+        </div>
+        <div>
+          <div class="profile-label" data-i18n="profile">Профиль</div>
+          <div class="profile-sub" id="lobbyNickSub">Игрок</div>
+        </div>
+      </button>
+    </div>
+    <div class="shop-row">
+      <button class="shop-btn" id="openShopBtn">🛒 <span data-i18n="shop">Магазин</span></button>
+    </div>
+  </div>
+
+  <div class="bottom-right">
+    <div class="left-controls-col">
+      <button class="tags-btn" id="openTagsBtn">🏷️ <span data-i18n="tags">Теги</span></button>
+      <button class="settings-btn" id="openSettingsBtn">⚙️ <span data-i18n="settings">Настройки</span></button>
+    </div>
+    <button class="play-btn" id="playBtn" data-i18n="play">Играть</button>
+  </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="game-screen">
+  <canvas id="gameCanvas"></canvas>
+  <div class="hud-top">
+    <div class="hud-left">
+      <div class="hud-pill">🪙 <span id="runCoins">0</span></div>
+      <div class="hud-pill hud-dist">📏 <span id="runDist">0</span> м</div>
+    </div>
+    <div class="hud-right">
+      <button class="hud-btn" id="pauseBtn">⏸️</button>
+      <button class="hud-btn" id="adminBtn">🔨</button>
+      <button class="hud-btn" id="toLobbyBtn" data-i18n="toLobby">В лобби</button>
+    </div>
+  </div>
+  <div class="hud-boosters">
+    <button class="booster-btn" id="useShieldBtn">🛡️ <span data-i18n="shield">Щит</span> (<span id="hudShieldCount">0</span>) <span id="shieldTimer"></span></button>
+    <button class="booster-btn magnet" id="useMagnetBtn">🧲 <span data-i18n="magnet">Магнит</span> (<span id="hudMagnetCount">0</span>) <span id="magnetTimer"></span></button>
+  </div>
+</div>
+
+<!-- PROFILE MODAL -->
+<div class="modal-backdrop" id="profileModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title" data-i18n="profile">Профиль</div>
+      <button class="close-btn" data-close="profileModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="profile-preview">
+        <span class="tag-badge" id="modalTagBadge" style="display:none;"></span>
+        <div class="big-ava" id="modalBigAva">👤</div>
+      </div>
+      <div class="field-group">
+        <label class="field-label" data-i18n="nickname">Никнейм</label>
+        <input type="text" class="text-input" id="nickInput" maxlength="20" placeholder="Введите ник...">
+      </div>
+      <div class="field-group">
+        <label class="field-label" data-i18n="avatar">Аватарка из галереи</label>
+        <input type="file" class="text-input" id="avaInput" accept="image/*">
+      </div>
+      <hr style="border-color:#1f2937;">
+      <div class="field-group">
+        <label class="field-label" data-i18n="saveCodeLabel">Перенос прогресса (код сохранения)</label>
+        <button class="action-btn green" id="copyCodeBtn" data-i18n="copyCode">Скопировать код сохранения</button>
+        <div id="copyStatus" style="font-size:12px; color:#4ade80; display:none;">Код скопирован!</div>
+      </div>
+      <div class="field-group">
+        <input type="text" class="text-input" id="importCodeInput" placeholder="Вставьте код сохранения сюда...">
+        <button class="action-btn" id="importCodeBtn" data-i18n="loadCode">Загрузить код</button>
+        <div id="importStatus" style="font-size:12px; display:none;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SHOP MODAL -->
+<div class="modal-backdrop" id="shopModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title" data-i18n="shop">Магазин</div>
+      <button class="close-btn" data-close="shopModal">✕</button>
+    </div>
+    <div class="modal-body" id="shopList"></div>
+  </div>
+</div>
+
+<!-- TAGS MODAL -->
+<div class="modal-backdrop" id="tagsModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title" data-i18n="tags">Теги</div>
+      <button class="close-btn" data-close="tagsModal">✕</button>
+    </div>
+    <div class="modal-body" id="tagsList"></div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title" data-i18n="settings">Настройки</div>
+      <button class="close-btn" data-close="settingsModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field-group">
+        <label class="field-label" data-i18n="difficulty">Сложность</label>
+        <select class="select-input" id="diffSelect">
+          <option value="easy">Лёгкая / Easy</option>
+          <option value="normal" selected>Средняя / Normal</option>
+          <option value="hard">Сложная / Hard</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label" data-i18n="speed">Скорость «Сапсана»</label>
+        <select class="select-input" id="speedSelect">
+          <option value="0.85">Медленно (200 км/ч)</option>
+          <option value="1" selected>Стандарт (250 км/ч)</option>
+          <option value="1.3">Турбо (320 км/ч)</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label class="field-label" data-i18n="weather">Погода</label>
+        <select class="select-input" id="weatherSelect">
+          <option value="clear" selected>Ясно / Clear</option>
+          <option value="rain">Дождь / Rain</option>
+          <option value="snow">Снег / Snow</option>
+          <option value="night">Ночь / Night</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAUSE MODAL -->
+<div class="modal-backdrop" id="pauseModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title" data-i18n="pause">Пауза</div>
+    </div>
+    <div class="modal-body">
+      <button class="action-btn green" id="resumeBtn" data-i18n="resume">Продолжить</button>
+      <button class="action-btn gray" id="pauseLobbyBtn" data-i18n="toLobby">В лобби</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN PIN MODAL -->
+<div class="modal-backdrop" id="adminPinModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">🔒</div>
+      <button class="close-btn" id="closePinBtn">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="password" class="text-input" id="adminPinInput" inputmode="numeric" autocomplete="off">
+      <button class="action-btn" id="submitPinBtn">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN PANEL MODAL -->
+<div class="modal-backdrop" id="adminPanelModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">🔨 Admin</div>
+      <button class="close-btn" id="closeAdminBtn">✕</button>
+    </div>
+    <div class="modal-body">
+      <button class="action-btn green" id="admAddCoins">+1000 🪙</button>
+      <button class="action-btn" id="admTeleport">🚀 Телепорт на 1 км (+1000 м)</button>
+      <button class="action-btn purple" id="admGodMode">🛡️ Бессмертие: ВЫКЛ</button>
+      <button class="action-btn purple" id="admSuperSpeed">⚡ Супер скорость: ВЫКЛ</button>
+      <button class="action-btn purple" id="admAutoCollect">🧲 Автосбор монет: ВЫКЛ</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SAVE_KEY = 'sapsan_runner_save_v1';
+
+const TAGS_CATALOG = [
+  { id: 'skorlupa', nameRu: 'Скорлупа', nameEn: 'Shell', price: 2000 },
+  { id: 'maloy', nameRu: 'Малой', nameEn: 'Kid', price: 5000 },
+  { id: 'dikar', nameRu: 'Дикарь', nameEn: 'Savage', price: 8000 },
+  { id: 'korol', nameRu: 'Король', nameEn: 'King', price: 10000 },
+  { id: 'imperator', nameRu: 'Император', nameEn: 'Emperor', price: 15000 },
+  { id: 'nailuchshiy', nameRu: 'Наилучший', nameEn: 'The Best', price: 20000 }
+];
+
+const SHOP_CATALOG = [
+  { id: 'shield', nameRu: 'Щит (10 сек)', nameEn: 'Shield (10s)', descRu: 'Защита от столкновений на 10 секунд', descEn: 'Crash protection for 10 seconds', price: 500 },
+  { id: 'magnet', nameRu: 'Магнит для монет (15 сек)', nameEn: 'Coin Magnet (15s)', descRu: 'Притягивает монеты со всех полос 15 сек', descEn: 'Pulls coins from all lanes for 15s', price: 600 }
+];
+
+let state = {
+  lang: 'ru',
+  coins: 0,
+  nick: 'Игрок',
+  avatar: '',
+  ownedTags: [],
+  activeTag: '',
+  shields: 0,
+  magnets: 0,
+  settings: { diff: 'normal', speed: 1, weather: 'clear' }
+};
+
+function loadState() {
+  try {
+    let raw = localStorage.getItem(SAVE_KEY);
+    if (!raw && window.name && window.name.startsWith('SAPSAN:')) {
+      raw = window.name.slice(7);
+    }
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state = { ...state, ...parsed, settings: { ...state.settings, ...(parsed.settings || {}) } };
+    }
+  } catch (e) {}
+}
+
+function saveState() {
+  try {
+    const json = JSON.stringify(state);
+    localStorage.setItem(SAVE_KEY, json);
+    window.name = 'SAPSAN:' + json;
+  } catch (e) {
+    try {
+      const fallback = { ...state, avatar: '' };
+      const json = JSON.stringify(fallback);
+      localStorage.setItem(SAVE_KEY, json);
+      window.name = 'SAPSAN:' + json;
+    } catch (e2) {}
+  }
+}
+
+const I18N = {
+  ru: {
+    profile: 'Профиль', shop: 'Магазин', tags: 'Теги', settings: 'Настройки', play: 'Играть',
+    toLobby: 'В лобби', shield: 'Щит', magnet: 'Магнит', nickname: 'Никнейм',
+    avatar: 'Аватарка из галереи', saveCodeLabel: 'Перенос прогресса (код сохранения)',
+    copyCode: 'Скопировать код сохранения', loadCode: 'Загрузить код',
+    difficulty: 'Сложность', speed: 'Скорость «Сапсана»', weather: 'Погода',
+    pause: 'Пауза', resume: 'Продолжить', buy: 'Купить', equip: 'Надеть', unequip: 'Снять', inStock: 'В запасе'
+  },
+  en: {
+    profile: 'Profile', shop: 'Shop', tags: 'Tags', settings: 'Settings', play: 'Play',
+    toLobby: 'Lobby', shield: 'Shield', magnet: 'Magnet', nickname: 'Nickname',
+    avatar: 'Avatar from gallery', saveCodeLabel: 'Transfer progress (save code)',
+    copyCode: 'Copy save code', loadCode: 'Load code',
+    difficulty: 'Difficulty', speed: 'Sapsan Speed', weather: 'Weather',
+    pause: 'Pause', resume: 'Resume', buy: 'Buy', equip: 'Equip', unequip: 'Unequip', inStock: 'Owned'
+  }
+};
+
+function t(key) { return (I18N[state.lang] && I18N[state.lang][key]) || key; }
+
+function getTagTitle(tagId) {
+  const item = TAGS_CATALOG.find(x => x.id === tagId);
+  if (!item) return '';
+  return state.lang === 'ru' ? item.nameRu : item.nameEn;
+}
+
+function renderUI() {
+  document.getElementById('langToggle').textContent = state.lang.toUpperCase();
+  document.getElementById('lobbyCoins').textContent = state.coins;
+  document.getElementById('lobbyNickSub').textContent = state.nick || 'Игрок';
+  document.getElementById('nickInput').value = state.nick || '';
+
+  const tagTitle = getTagTitle(state.activeTag);
+  const lobbyBadge = document.getElementById('lobbyTagBadge');
+  const modalBadge = document.getElementById('modalTagBadge');
+  if (tagTitle) {
+    lobbyBadge.textContent = tagTitle;
+    lobbyBadge.style.display = 'inline-block';
+    modalBadge.textContent = tagTitle;
+    modalBadge.style.display = 'inline-block';
+  } else {
+    lobbyBadge.style.display = 'none';
+    modalBadge.style.display = 'none';
+  }
+
+  const miniAva = document.getElementById('lobbyMiniAva');
+  const bigAva = document.getElementById('modalBigAva');
+  if (state.avatar) {
+    miniAva.innerHTML = `<img src="${state.avatar}" alt="ava">`;
+    bigAva.innerHTML = `<img src="${state.avatar}" alt="ava">`;
+  } else {
+    miniAva.textContent = '👤';
+    bigAva.textContent = '👤';
+  }
+
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    el.textContent = t(k);
+  });
+
+  document.getElementById('diffSelect').value = state.settings.diff;
+  document.getElementById('speedSelect').value = String(state.settings.speed);
+  document.getElementById('weatherSelect').value = state.settings.weather;
+
+  renderShop();
+  renderTags();
+}
+
+function renderShop() {
+  const box = document.getElementById('shopList');
+  box.innerHTML = '';
+  SHOP_CATALOG.forEach(item => {
+    const count = item.id === 'shield' ? state.shields : state.magnets;
+    const row = document.createElement('div');
+    row.className = 'item-card';
+    row.innerHTML = `
+      <div class="item-info">
+        <div class="item-name">${state.lang === 'ru' ? item.nameRu : item.nameEn}</div>
+        <div class="item-desc">${state.lang === 'ru' ? item.descRu : item.descEn} • ${t('inStock')}: <b>${count}</b></div>
+      </div>
+      <button class="action-btn green" ${state.coins < item.price ? 'disabled' : ''}>${item.price} 🪙</button>
+    `;
+    row.querySelector('button').onclick = () => {
+      if (state.coins >= item.price) {
+        state.coins -= item.price;
+        if (item.id === 'shield') state.shields++;
+        if (item.id === 'magnet') state.magnets++;
+        saveState();
+        renderUI();
+      }
+    };
+    box.appendChild(row);
+  });
+}
+
+function renderTags() {
+  const box = document.getElementById('tagsList');
+  box.innerHTML = '';
+  TAGS_CATALOG.forEach(tag => {
+    const owned = state.ownedTags.includes(tag.id);
+    const active = state.activeTag === tag.id;
+    const title = state.lang === 'ru' ? tag.nameRu : tag.nameEn;
+    const row = document.createElement('div');
+    row.className = 'item-card';
+    let btnHtml = '';
+    if (!owned) {
+      btnHtml = `<button class="action-btn purple" ${state.coins < tag.price ? 'disabled' : ''}>${t('buy')} (${tag.price} 🪙)</button>`;
+    } else if (active) {
+      btnHtml = `<button class="action-btn gray">${t('unequip')}</button>`;
+    } else {
+      btnHtml = `<button class="action-btn green">${t('equip')}</button>`;
+    }
+    row.innerHTML = `
+      <div class="item-info">
+        <div class="item-name"><span class="tag-badge" style="font-size:12px;">${title}</span></div>
+        <div class="item-desc">${tag.price} 🪙</div>
+      </div>
+      ${btnHtml}
+    `;
+    row.querySelector('button').onclick = () => {
+      if (!owned) {
+        if (state.coins >= tag.price) {
+          state.coins -= tag.price;
+          state.ownedTags.push(tag.id);
+          state.activeTag = tag.id;
+        }
+      } else if (active) {
+        state.activeTag = '';
+      } else {
+        state.activeTag = tag.id;
+      }
+      saveState();
+      renderUI();
+    };
+    box.appendChild(row);
+  });
+}
+
+// Lobby Events
+document.getElementById('langToggle').onclick = () => {
+  state.lang = state.lang === 'ru' ? 'en' : 'ru';
+  saveState();
+  renderUI();
+};
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+document.getElementById('openProfileBtn').onclick = () => openModal('profileModal');
+document.getElementById('openShopBtn').onclick = () => { renderShop(); openModal('shopModal'); };
+document.getElementById('openTagsBtn').onclick = () => { renderTags(); openModal('tagsModal'); };
+document.getElementById('openSettingsBtn').onclick = () => openModal('settingsModal');
+
+document.querySelectorAll('[data-close]').forEach(btn => {
+  btn.onclick = () => {
+    saveState();
+    renderUI();
+    closeModal(btn.getAttribute('data-close'));
+  };
+});
+
+document.getElementById('nickInput').addEventListener('input', e => {
+  state.nick = e.target.value.trim() || 'Игрок';
+  saveState();
+  renderUI();
+});
+
+document.getElementById('avaInput').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = 96; c.height = 96;
+      const ctx = c.getContext('2d');
+      const minSide = Math.min(img.width, img.height);
+      const sx = (img.width - minSide) / 2;
+      const sy = (img.height - minSide) / 2;
+      ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, 96, 96);
+      state.avatar = c.toDataURL('image/jpeg', 0.72);
+      saveState();
+      renderUI();
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+document.getElementById('copyCodeBtn').onclick = () => {
+  const code = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+  navigator.clipboard?.writeText(code);
+  const st = document.getElementById('copyStatus');
+  st.style.display = 'block';
+  setTimeout(() => st.style.display = 'none', 2500);
+};
+
+document.getElementById('importCodeBtn').onclick = () => {
+  const raw = document.getElementById('importCodeInput').value.trim();
+  const st = document.getElementById('importStatus');
+  try {
+    const decoded = JSON.parse(decodeURIComponent(escape(atob(raw))));
+    state = { ...state, ...decoded };
+    saveState();
+    renderUI();
+    st.style.color = '#4ade80';
+    st.textContent = 'Прогресс успешно восстановлен!';
+    st.style.display = 'block';
+  } catch (e) {
+    st.style.color = '#f87171';
+    st.textContent = 'Неверный код сохранения';
+    st.style.display = 'block';
+  }
+};
+
+document.getElementById('diffSelect').onchange = e => { state.settings.diff = e.target.value; saveState(); };
+document.getElementById('speedSelect').onchange = e => { state.settings.speed = parseFloat(e.target.value); saveState(); };
+document.getElementById('weatherSelect').onchange = e => { state.settings.weather = e.target.value; saveState(); };
+
+// GAME ENGINE
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let running = false, paused = false, animId = null, lastTime = 0;
+
+let game = {
+  lane: 1, // 0, 1, 2
+  playerX: 0,
+  jumpTimer: 0,
+  slideTimer: 0,
+  runCoins: 0,
+  distance: 0,
+  obstacles: [],
+  coinsList: [],
+  particles: [],
+  spawnTimer: 0,
+  shieldLeft: 0,
+  magnetLeft: 0,
+  godMode: false,
+  superSpeed: false,
+  autoCollect: false,
+  trainOffset: 0
+};
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+
+function startGame() {
+  resizeCanvas();
+  document.getElementById('lobby').style.display = 'none';
+  document.getElementById('game-screen').style.display = 'block';
+  game = {
+    lane: 1,
+    playerX: canvas.width / 2,
+    jumpTimer: 0,
+    slideTimer: 0,
+    runCoins: 0,
+    distance: 0,
+    obstacles: [],
+    coinsList: [],
+    particles: [],
+    spawnTimer: 0.6,
+    shieldLeft: 0,
+    magnetLeft: 0,
+    godMode: false,
+    superSpeed: false,
+    autoCollect: false,
+    trainOffset: 0
+  };
+  updateAdminButtons();
+  updateHud();
+  running = true;
+  paused = false;
+  lastTime = performance.now();
+  animId = requestAnimationFrame(loop);
+}
+
+function exitToLobby() {
+  running = false;
+  paused = false;
+  cancelAnimationFrame(animId);
+  closeModal('pauseModal');
+  closeModal('adminPinModal');
+  closeModal('adminPanelModal');
+  state.coins += game.runCoins;
+  saveState();
+  renderUI();
+  document.getElementById('game-screen').style.display = 'none';
+  document.getElementById('lobby').style.display = 'flex';
+}
+
+document.getElementById('playBtn').onclick = startGame;
+document.getElementById('toLobbyBtn').onclick = exitToLobby;
+document.getElementById('pauseLobbyBtn').onclick = exitToLobby;
+
+document.getElementById('pauseBtn').onclick = () => {
+  if (!running) return;
+  paused = true;
+  openModal('pauseModal');
+};
+document.getElementById('resumeBtn').onclick = () => {
+  closeModal('pauseModal');
+  paused = false;
+  lastTime = performance.now();
+  animId = requestAnimationFrame(loop);
+};
+
+// Admin Panel
+document.getElementById('adminBtn').onclick = () => {
+  if (!running) return;
+  paused = true;
+  const inp = document.getElementById('adminPinInput');
+  inp.value = '';
+  openModal('adminPinModal');
+  setTimeout(() => inp.focus(), 50);
+};
+
+function checkAdminPin() {
+  const val = document.getElementById('adminPinInput').value.trim();
+  if (val === '777') {
+    closeModal('adminPinModal');
+    openModal('adminPanelModal');
+  }
+}
+document.getElementById('adminPinInput').addEventListener('input', checkAdminPin);
+document.getElementById('submitPinBtn').onclick = checkAdminPin;
+
+document.getElementById('closePinBtn').onclick = () => {
+  closeModal('adminPinModal');
+  paused = false;
+  lastTime = performance.now();
+  animId = requestAnimationFrame(loop);
+};
+document.getElementById('closeAdminBtn').onclick = () => {
+  closeModal('adminPanelModal');
+  paused = false;
+  lastTime = performance.now();
+  animId = requestAnimationFrame(loop);
+};
+
+function updateAdminButtons() {
+  document.getElementById('admGodMode').textContent = `🛡️ Бессмертие: ${game.godMode ? 'ВКЛ' : 'ВЫКЛ'}`;
+  document.getElementById('admSuperSpeed').textContent = `⚡ Супер скорость: ${game.superSpeed ? 'ВКЛ' : 'ВЫКЛ'}`;
+  document.getElementById('admAutoCollect').textContent = `🧲 Автосбор монет: ${game.autoCollect ? 'ВКЛ' : 'ВЫКЛ'}`;
+}
+
+document.getElementById('admAddCoins').onclick = () => {
+  game.runCoins += 1000;
+  updateHud();
+};
+document.getElementById('admTeleport').onclick = () => {
+  game.distance += 1000;
+  game.obstacles = game.obstacles.filter(o => o.y < -150 || o.y > canvas.height + 50);
+  updateHud();
+};
+document.getElementById('admGodMode').onclick = () => { game.godMode = !game.godMode; updateAdminButtons(); };
+document.getElementById('admSuperSpeed').onclick = () => { game.superSpeed = !game.superSpeed; updateAdminButtons(); };
+document.getElementById('admAutoCollect').onclick = () => { game.autoCollect = !game.autoCollect; updateAdminButtons(); };
+
+// Boosters
+document.getElementById('useShieldBtn').onclick = e => {
+  e.stopPropagation();
+  if (state.shields > 0 && game.shieldLeft <= 0) {
+    state.shields--;
+    game.shieldLeft = 10;
+    saveState();
+    updateHud();
+  }
+};
+document.getElementById('useMagnetBtn').onclick = e => {
+  e.stopPropagation();
+  if (state.magnets > 0 && game.magnetLeft <= 0) {
+    state.magnets--;
+    game.magnetLeft = 15;
+    saveState();
+    updateHud();
+  }
+};
+
+function updateHud() {
+  document.getElementById('runCoins').textContent = game.runCoins;
+  document.getElementById('runDist').textContent = Math.floor(game.distance);
+  document.getElementById('hudShieldCount').textContent = state.shields;
+  document.getElementById('hudMagnetCount').textContent = state.magnets;
+  document.getElementById('shieldTimer').textContent = game.shieldLeft > 0 ? `${Math.ceil(game.shieldLeft)}s` : '';
+  document.getElementById('magnetTimer').textContent = game.magnetLeft > 0 ? `${Math.ceil(game.magnetLeft)}s` : '';
+  document.getElementById('useShieldBtn').disabled = state.shields <= 0 && game.shieldLeft <= 0;
+  document.getElementById('useMagnetBtn').disabled = state.magnets <= 0 && game.magnetLeft <= 0;
+}
+
+// Controls: Keyboard, Swipes & Tap Jump
+function moveLeft() { if (game.lane > 0) game.lane--; }
+function moveRight() { if (game.lane < 2) game.lane++; }
+function doJump() { if (game.jumpTimer <= 0) { game.jumpTimer = 0.62; game.slideTimer = 0; } }
+function doSlide() { if (game.slideTimer <= 0) { game.slideTimer = 0.55; game.jumpTimer = 0; } }
+
+window.addEventListener('keydown', e => {
+  if (!running || document.querySelector('.modal-backdrop.open')) return;
+  if (e.key === 'Escape' || e.key.toLowerCase() === 'p' || e.key.toLowerCase() === 'з') {
+    paused = true;
+    openModal('pauseModal');
+    return;
+  }
+  if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') moveLeft();
+  if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') moveRight();
+  if (e.key === 'ArrowUp' || e.key.toLowerCase() === 'w' || e.key === ' ') doJump();
+  if (e.key === 'ArrowDown' || e.key.toLowerCase() === 's') doSlide();
+});
+
+let touchStartX = 0, touchStartY = 0, touchStartTime = 0;
+canvas.addEventListener('pointerdown', e => {
+  if (!running || paused) return;
+  touchStartX = e.clientX;
+  touchStartY = e.clientY;
+  touchStartTime = performance.now();
+});
+canvas.addEventListener('pointerup', e => {
+  if (!running || paused) return;
+  const dx = e.clientX - touchStartX;
+  const dy = e.clientY - touchStartY;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 22) {
+    doJump();
+  } else if (Math.abs(dx) > Math.abs(dy)) {
+    if (dx < 0) moveLeft(); else moveRight();
+  } else {
+    if (dy < 0) doJump(); else doSlide();
+  }
+});
+
+function getTrainGeometry() {
+  const trainW = Math.min(340, canvas.width * 0.82);
+  const trainX = (canvas.width - trainW) / 2;
+  const laneW = trainW / 3;
+  return { trainX, trainW, laneW };
+}
+
+function spawnWave() {
+  const obsCount = state.settings.diff === 'hard' ? (Math.random() < 0.65 ? 2 : 1) : (Math.random() < 0.35 ? 2 : 1);
+  const lanes = [0, 1, 2];
+  const blocked = [];
+  for (let i = 0; i < obsCount; i++) {
+    const idx = Math.floor(Math.random() * lanes.length);
+    blocked.push(lanes.splice(idx, 1)[0]);
+  }
+  blocked.forEach(l => {
+    const types = ['vent', 'pantograph', 'wire']; // vent=jump, wire=slide, pantograph=dodge
+    const type = types[Math.floor(Math.random() * types.length)];
+    game.obstacles.push({ lane: l, y: -60, type });
+  });
+
+  // Free lane gets coins
+  if (lanes.length > 0) {
+    const coinLane = lanes[Math.floor(Math.random() * lanes.length)];
+    const r = Math.random();
+    let val = 10, color = '#facc15', radius = 12;
+    if (r > 0.9) { val = 100; color = '#a855f7'; radius = 16; }
+    else if (r > 0.6) { val = 50; color = '#38bdf8'; radius = 14; }
+    game.coinsList.push({ lane: coinLane, x: null, y: -60, val, color, radius });
+  }
+}
+
+function loop(now) {
+  if (!running || paused) return;
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  const diffMult = state.settings.diff === 'easy' ? 0.85 : state.settings.diff === 'hard' ? 1.25 : 1;
+  const adminMult = game.superSpeed ? 1.85 : 1;
+  const speed = 360 * state.settings.speed * diffMult * adminMult;
+
+  game.distance += (speed * dt) / 14;
+  game.trainOffset = (game.trainOffset + speed * dt) % 120;
+
+  if (game.jumpTimer > 0) game.jumpTimer = Math.max(0, game.jumpTimer - dt);
+  if (game.slideTimer > 0) game.slideTimer = Math.max(0, game.slideTimer - dt);
+  if (game.shieldLeft > 0) game.shieldLeft = Math.max(0, game.shieldLeft - dt);
+  if (game.magnetLeft > 0) game.magnetLeft = Math.max(0, game.magnetLeft - dt);
+
+  game.spawnTimer -= dt * state.settings.speed * diffMult;
+  if (game.spawnTimer <= 0) {
+    spawnWave();
+    game.spawnTimer = state.settings.diff === 'hard' ? 0.85 : 1.1;
+  }
+
+  const { trainX, trainW, laneW } = getTrainGeometry();
+  const targetX = trainX + laneW * game.lane + laneW / 2;
+  game.playerX += (targetX - game.playerX) * Math.min(1, dt * 16);
+  const playerY = canvas.height - 130;
+
+  // Update obstacles
+  for (let i = game.obstacles.length - 1; i >= 0; i--) {
+    const o = game.obstacles[i];
+    o.y += speed * dt;
+    const ox = trainX + laneW * o.lane + laneW / 2;
+    if (Math.abs(o.y - playerY) < 26 && Math.abs(ox - game.playerX) < laneW * 0.38) {
+      let avoided = false;
+      if (o.type === 'vent' && game.jumpTimer > 0) avoided = true;
+      if (o.type === 'wire' && game.slideTimer > 0) avoided = true;
+      if (!avoided) {
+        if (game.godMode || game.shieldLeft > 0) {
+          game.obstacles.splice(i, 1);
+          continue;
+        } else {
+          exitToLobby();
+          return;
+        }
+      }
+    }
+    if (o.y > canvas.height + 80) game.obstacles.splice(i, 1);
+  }
+
+  // Update coins
+  for (let i = game.coinsList.length - 1; i >= 0; i--) {
+    const c = game.coinsList[i];
+    if (c.x === null) c.x = trainX + laneW * c.lane + laneW / 2;
+    c.y += speed * dt;
+
+    if (game.magnetLeft > 0 || game.autoCollect) {
+      c.x += (game.playerX - c.x) * Math.min(1, dt * 10);
+      c.y += (playerY - c.y) * Math.min(1, dt * 10);
+    }
+
+    if (Math.hypot(c.x - game.playerX, c.y - playerY) < 34) {
+      game.runCoins += c.val;
+      game.coinsList.splice(i, 1);
+      continue;
+    }
+    if (c.y > canvas.height + 60) game.coinsList.splice(i, 1);
+  }
+
+  updateHud();
+  draw(trainX, trainW, laneW, playerY);
+  animId = requestAnimationFrame(loop);
+}
+
+function draw(trainX, trainW, laneW, playerY) {
+  const w = state.settings.weather;
+  ctx.fillStyle = w === 'night' ? '#020617' : '#1e293b';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Gravel track bed & sleepers
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(trainX - 36, 0, trainW + 72, canvas.height);
+  ctx.fillStyle = '#334155';
+  for (let y = game.trainOffset - 120; y < canvas.height; y += 40) {
+    ctx.fillRect(trainX - 28, y, trainW + 56, 10);
+  }
+
+  // Sapsan Roof Body
+  ctx.fillStyle = '#e2e8f0';
+  ctx.fillRect(trainX, 0, trainW, canvas.height);
+  // Red & Blue Sapsan side stripes
+  ctx.fillStyle = '#dc2626';
+  ctx.fillRect(trainX + 6, 0, 8, canvas.height);
+  ctx.fillRect(trainX + trainW - 14, 0, 8, canvas.height);
+  ctx.fillStyle = '#1d4ed8';
+  ctx.fillRect(trainX + 16, 0, 5, canvas.height);
+  ctx.fillRect(trainX + trainW - 21, 0, 5, canvas.height);
+
+  // Roof segment seams & lane dividers
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2;
+  for (let y = game.trainOffset - 120; y < canvas.height; y += 120) {
+    ctx.beginPath();
+    ctx.moveTo(trainX, y);
+    ctx.lineTo(trainX + trainW, y);
+    ctx.stroke();
+  }
+  ctx.setLineDash([12, 12]);
+  for (let i = 1; i <= 2; i++) {
+    ctx.beginPath();
+    ctx.moveTo(trainX + laneW * i, 0);
+    ctx.lineTo(trainX + laneW * i, canvas.height);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  // Obstacles
+  game.obstacles.forEach(o => {
+    const ox = trainX + laneW * o.lane + laneW / 2;
+    if (o.type === 'vent') {
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(ox - laneW * 0.34, o.y - 18, laneW * 0.68, 36);
+      ctx.strokeStyle = '#f97316';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(ox - laneW * 0.34, o.y - 18, laneW * 0.68, 36);
+    } else if (o.type === 'wire') {
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(ox - laneW * 0.42, o.y - 6, laneW * 0.84, 12);
+    } else {
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(ox, o.y, laneW * 0.32, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#eab308';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+  });
+
+  // Coins
+  game.coinsList.forEach(c => {
+    ctx.fillStyle = c.color;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, c.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#000';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(c.val, c.x, c.y);
+  });
+
+  // Runner (top-down black hoodie, black pants, balaclava, head camera)
+  const scale = game.jumpTimer > 0 ? 1.28 : game.slideTimer > 0 ? 0.78 : 1;
+  ctx.save();
+  ctx.translate(game.playerX, playerY);
+  ctx.scale(scale, scale);
+
+  // Shield dome
+  if (game.shieldLeft > 0 || game.godMode) {
+    ctx.strokeStyle = '#38bdf8';
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, 32, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Shoulders / Black Hoodie
+  ctx.fillStyle = '#111827';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 20, 13, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Head / Balaclava
+  ctx.fillStyle = '#030712';
+  ctx.beginPath();
+  ctx.arc(0, -2, 11, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Forehead Action Camera
+  ctx.fillStyle = '#64748b';
+  ctx.fillRect(-4, -15, 8, 5);
+  ctx.fillStyle = '#ef4444';
+  ctx.beginPath();
+  ctx.arc(2, -13, 1.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+
+  // Weather overlay
+  if (w === 'rain') {
+    ctx.strokeStyle = 'rgba(147, 197, 253, 0.45)';
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 45; i++) {
+      const rx = (i * 97 + game.trainOffset * 3) % canvas.width;
+      const ry = (i * 131 + game.trainOffset * 9) % canvas.height;
+      ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx - 6, ry + 18);
+      ctx.stroke();
+    }
+  } else if (w === 'snow') {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+    for (let i = 0; i < 45; i++) {
+      const sx = (i * 83 + Math.sin(i + game.trainOffset * 0.03) * 20 + canvas.width) % canvas.width;
+      const sy = (i * 113 + game.trainOffset * 4) % canvas.height;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+loadState();
+renderUI();
+</script>
+</body>
+</html>
